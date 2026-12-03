@@ -634,6 +634,10 @@ function writeScreenSheet(workbook: ExcelScript.Workbook, screen: ScreenInfo): v
     const sheet = workbook.addWorksheet(screen.sheetName);
     const COLS = 8;
     const kindLabel = screen.kind === "screen" ? "画面" : "コンポーネント";
+    // 折り返し設定・見出し固定より前に列幅を確定させる。
+    // デフォルト幅のままだと C 列（画面プロパティの値）の長い値が大きく折り返されて行が高くなり、
+    // 固定範囲が表示領域を超えて freezeRows が失敗するため。
+    setWidths(sheet, [40, 160, 130, 150, 110, 140, 75, 420]);
 
     sheet.getRange("A1").setValue(`${kindLabel}: ${screen.name}`);
     styleTitle(sheet.getRange("A1"));
@@ -691,8 +695,11 @@ function writeScreenSheet(workbook: ExcelScript.Workbook, screen: ScreenInfo): v
         finishTable(sheet, headerRow, rows.length, COLS);
         sheet.getAutoFilter().apply(sheet.getRangeByIndexes(headerRow, 0, rows.length + 1, COLS));
     }
-    sheet.getFreezePanes().freezeRows(headerRow + 1);
-    setWidths(sheet, [40, 160, 130, 150, 110, 140, 75, 420]);
+    try {
+        sheet.getFreezePanes().freezeRows(headerRow + 1);
+    } catch (e) {
+        console.log(`警告: '${screen.sheetName}' シートの見出し固定に失敗したため、固定せずに続行します（${e}）。`);
+    }
 }
 
 function writeOverview(workbook: ExcelScript.Workbook, doc: YamlMap, screens: ScreenInfo[], events: FormulaLocation[]): ExcelScript.Worksheet {
